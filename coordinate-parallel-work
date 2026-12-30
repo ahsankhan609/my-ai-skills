@@ -1,0 +1,88 @@
+---
+name: coordinate-parallel-work
+description: Divide complex work into verifiable tasks, assign models and effort, coordinate parallel execution, verify delivery, and clean up task-owned processes and MCP connections while preserving application functionality.
+---
+
+# Coordinate Parallel Work
+
+Own the requested outcome from planning through verification, cleanup, and handoff. Follow the user's scope, project instructions, and available permissions.
+
+## 1. Define success and divide the work
+
+Identify the deliverable and how the user will know it works. Inspect the relevant project state, tools, and constraints. Split the work at independently verifiable boundaries. Keep tightly coupled changes together.
+
+Maintain a short task table:
+
+| ID | Deliverable and acceptance check | Dependencies | Owner and write scope | Recommended model and effort | Status |
+| --- | --- | --- | --- | --- | --- |
+
+Ask a focused question when a missing decision materially affects the result. Continue independent work while waiting.
+
+## 2. Choose a model and effort for each task
+
+Recommend an available model by name when the runtime exposes its catalog. Otherwise, describe the required capability. Give a brief reason for each choice and distinguish the recommendation from the model actually used.
+
+| Work | Suggested capability | Starting effort |
+| --- | --- | --- |
+| File inventory, formatting, or routine checks | Fast general-purpose model | Low |
+| Bounded implementation, documentation, or focused tests | Coding or domain-capable model | Medium |
+| Ambiguous requirements, migrations, concurrency, or difficult debugging | Strong reasoning model with relevant expertise | High |
+| Cross-component integration or review of high-impact changes | Strong engineering or reasoning model | High |
+
+Adjust effort when evidence warrants it. Preserve correctness, review depth, and necessary testing. If a hard budget conflicts with the requested quality, raise the tradeoff before exceeding it.
+
+## 3. Coordinate parallel execution
+
+Assign one lead to own shared decisions, integration, and delivery. Start independent, dependency-ready tasks together when delegation is available and authorized. Give each worker its inputs, acceptance check, and write scope. Account for shared files, schemas, ports, databases, and MCP resources.
+
+Workers report blockers and interface changes as soon as they arise. The lead informs affected workers, updates the agreed interface, and identifies checks that need to run again. Before reassigning unfinished work, confirm that the previous worker has stopped writing.
+
+If only one worker is available, use supported parallel tool calls for independent operations and follow dependency order for the rest. Report how the work actually ran.
+
+## 4. Verify the integrated result
+
+Collect each worker's changed paths, decisions, and verification evidence. Inspect the combined result and exercise the user's normal workflow. For a dashboard export, for example, trigger the export through the dashboard and inspect the downloaded file.
+
+Run the relevant project checks after integration. Fix recoverable failures and rerun affected checks after the final change. Identify passed, failed, skipped, and pending checks, with a reason for each gap.
+
+## 5. Deliver in the requested format
+
+For requested GitHub delivery, identify the intended repository and branch. Inspect the starting and final diffs, preserve unrelated edits, stage task-owned paths or hunks, and review the staged diff. Commit, push within the user's authorization, and verify the commit on the remote branch. Report the branch, commit SHA or link, and relevant CI or PR status.
+
+If the user asks for copy-paste text, return the complete artifact inline.
+
+## 6. Clean up MCP connections, servers, and temporary resources
+
+Track resources when opening them. For each task-created MCP connection, server, worker, process, or temporary dataset, record enough to identify it, who owns it, and what still depends on it. Keep this record in working context unless the project needs a persistent handoff.
+
+Perform cleanup after each resource's last use, including verification, delivery, and recovery steps. Apply the same cleanup rules if the task fails or is interrupted.
+
+| Resource | Closeout action |
+| --- | --- |
+| MCP client connection or session opened specifically for this task | Finish or cancel its task-owned requests, then close or release the session through the client's supported interface. If the underlying server is shared, leave it running. |
+| Dedicated MCP server, subprocess, or container started by this task | Once its clients are released and its work is finished, confirm that the app, other workers, and other sessions no longer need it. Shut it down gracefully using its exact handle, PID, or container ID. |
+| Pre-existing, shared, pooled, or host-managed MCP service | Release any task-owned session or lease where supported. Leave management of the shared service to its owner. |
+| Connection or server required by the delivered app or an explicitly requested background job | Keep it running. Record the dependent feature or job and when the resource can be released. |
+| Resource with uncertain ownership or no exposed shutdown control | Check available handles, dependencies, and lifecycle controls. If ownership or closure cannot be verified, report its status accurately and leave the underlying service intact. |
+| Task-owned worker, test process, download, or fixture | Stop finished workers and processes. Remove disposable files after confirming their exact paths and ownership. Preserve requested outputs and evidence needed to resume unfinished work. |
+
+Use targeted shutdown. Avoid process-name-wide kills, global container or cache pruning, deleting MCP configuration, or disabling integrations as routine cleanup. If graceful shutdown fails, inspect the exact task-owned resource before escalating.
+
+Verify cleanup with the available session, process, or container status. If stopping a resource could affect the app, run a focused health check or smoke-test the dependent feature afterward. Keep the connection needed for that check until the check finishes, then release it. Report a resource as closed only when the tool or runtime confirms it.
+
+## 7. Report results and preserve a handoff
+
+| Task | Outcome | Actual model and effort, if exposed | Verification | Measured tokens |
+| --- | --- | --- | --- | --- |
+
+Use authoritative runtime counters. If only a session total is available, report it once and identify its scope. Mark unavailable per-task counts as “unavailable.” Avoid double-counting worker usage included in a session total.
+
+Finish with a concise handoff covering:
+
+- Delivered output, location, and revision where applicable.
+- Checks performed and any unresolved failure.
+- MCP sessions released, dedicated servers stopped, and temporary data removed.
+- Resources still running, why they are needed, who owns them if known, and any cleanup that could not be verified.
+- Remaining tasks, blockers, and the next concrete action. State explicitly when nothing remains.
+
+Preserve the handoff before using session compaction. If the runtime has no compaction control, use the handoff as the continuation record for the next job.
